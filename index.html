@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cronograma @guicode_</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap');
+  :root {
+    --bg:#F7F6F3;--surface:#FFFFFF;--border:#E4E2DC;--border-light:#EEECE8;
+    --text:#1A1917;--muted:#6B6965;--faint:#9B9894;--accent:#1D9E75;
+    --purple-bg:#EEEDFE;--purple:#3C3489;--purple-mid:#534AB7;
+    --teal-bg:#E1F5EE;--teal:#085041;--teal-mid:#0F6E56;
+    --amber-bg:#FAEEDA;--amber:#633806;--amber-mid:#854F0B;
+    --coral-bg:#FAECE7;--coral:#712B13;--coral-mid:#993C1D;
+    --blue-bg:#E6F1FB;--blue:#0C447C;--blue-mid:#185FA5;
+    --green-bg:#EAF3DE;--green:#27500A;--green-mid:#3B6D11;
+    --radius:10px;--radius-sm:6px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding:2rem 1.5rem}
+  .page{max-width:1200px;margin:0 auto}
+  .header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:1.5rem}
+  .header-left{display:flex;align-items:center;gap:12px}
+  .logo{width:40px;height:40px;background:var(--text);border-radius:var(--radius-sm);display:flex;align-items:center;justify-content:center;color:white;font-weight:600;font-size:13px;letter-spacing:-0.5px;flex-shrink:0}
+  .header-title h1{font-size:18px;font-weight:600;letter-spacing:-0.3px}
+  .header-title p{font-size:12px;color:var(--muted);margin-top:2px}
+  .header-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .btn{display:inline-flex;align-items:center;gap:6px;font-family:'Inter',sans-serif;font-size:12px;font-weight:500;padding:7px 14px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--muted);cursor:pointer;transition:all 0.15s;white-space:nowrap}
+  .btn:hover{border-color:var(--text);color:var(--text)}
+  .btn:disabled{opacity:0.45;cursor:not-allowed;pointer-events:none}
+  .btn-primary{background:var(--text);color:white;border-color:var(--text)}
+  .btn-primary:hover{background:#333;border-color:#333;color:white}
+  .sync-pill{display:inline-flex;align-items:center;gap:6px;font-size:11px;padding:5px 10px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--muted);cursor:pointer;white-space:nowrap;transition:all 0.15s}
+  .sync-dot{width:7px;height:7px;border-radius:50%;background:#C0BDB8;flex-shrink:0;transition:background 0.3s}
+  .sync-pill.ok .sync-dot{background:var(--accent)}
+  .sync-pill.syncing .sync-dot{background:var(--accent);animation:blink 1s infinite}
+  .sync-pill.error .sync-dot{background:#D85A30}
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:0.3}}
+  .progress-section{margin-bottom:1.5rem}
+  .progress-header{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+  .progress-label{font-size:12px;color:var(--muted)}
+  .progress-pct{font-size:13px;font-weight:600;color:var(--accent)}
+  .progress-track{height:5px;background:var(--border);border-radius:999px;overflow:hidden}
+  .progress-fill{height:100%;background:var(--accent);border-radius:999px;transition:width 0.4s ease}
+  .legend{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:1.5rem}
+  .leg{display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--muted);background:var(--surface);border:1px solid var(--border);border-radius:999px;padding:3px 9px}
+  .leg-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+  .grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin-bottom:1.5rem}
+  .day{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+  .day-head{padding:9px 10px 7px;border-bottom:1px solid var(--border-light);display:flex;justify-content:space-between;align-items:flex-start}
+  .day-name{font-size:11px;font-weight:600;letter-spacing:0.05em;text-transform:uppercase;color:var(--text)}
+  .day-meta{font-size:9px;color:var(--faint);margin-top:2px}
+  .day-pct{font-size:10px;font-weight:600;color:var(--accent)}
+  .posts{padding:7px;display:flex;flex-direction:column;gap:4px}
+  .item{border-radius:var(--radius-sm);padding:5px 7px;cursor:pointer;display:flex;align-items:flex-start;gap:6px;transition:opacity 0.2s;user-select:none}
+  .item:hover{filter:brightness(0.97)}
+  .item.done{opacity:0.38}
+  .check{width:14px;height:14px;border-radius:3px;border:1.5px solid currentColor;flex-shrink:0;margin-top:1px;display:flex;align-items:center;justify-content:center;transition:background 0.15s}
+  .item.done .check{background:currentColor}
+  .item.done .check::after{content:'';display:block;width:8px;height:8px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1.5 5l2.5 2.5 4.5-4.5' stroke='white' stroke-width='1.8' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-size:contain;background-repeat:no-repeat;background-position:center}
+  .item-body{flex:1;min-width:0}
+  .item-type{font-size:9px;font-weight:600;letter-spacing:0.04em}
+  .item-desc{font-size:9px;margin-top:1px;line-height:1.4}
+  .section-divider{height:1px;background:var(--border-light)}
+  .stories-block{padding:6px 7px 7px}
+  .stories-label{font-size:8px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:var(--faint);margin-bottom:4px}
+  .i-reel{background:var(--coral-bg)}.i-reel .check,.i-reel .item-type{color:var(--coral)}.i-reel .item-desc{color:var(--coral-mid)}
+  .i-meme{background:var(--purple-bg)}.i-meme .check,.i-meme .item-type{color:var(--purple)}.i-meme .item-desc{color:var(--purple-mid)}
+  .i-carrossel{background:var(--amber-bg)}.i-carrossel .check,.i-carrossel .item-type{color:var(--amber)}.i-carrossel .item-desc{color:var(--amber-mid)}
+  .i-prompt{background:var(--teal-bg)}.i-prompt .check,.i-prompt .item-type{color:var(--teal)}.i-prompt .item-desc{color:var(--teal-mid)}
+  .i-story-int{background:var(--blue-bg)}.i-story-int .check,.i-story-int .item-type{color:var(--blue)}.i-story-int .item-desc{color:var(--blue-mid)}
+  .i-story-rot{background:var(--green-bg)}.i-story-rot .check,.i-story-rot .item-type{color:var(--green)}.i-story-rot .item-desc{color:var(--green-mid)}
+  .i-story-bas{background:var(--purple-bg)}.i-story-bas .check,.i-story-bas .item-type{color:var(--purple)}.i-story-bas .item-desc{color:var(--purple-mid)}
+  .i-story-eng{background:var(--amber-bg)}.i-story-eng .check,.i-story-eng .item-type{color:var(--amber)}.i-story-eng .item-desc{color:var(--amber-mid)}
+  .i-story-hum{background:var(--coral-bg)}.i-story-hum .check,.i-story-hum .item-type{color:var(--coral)}.i-story-hum .item-desc{color:var(--coral-mid)}
+  .loading-state{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:3rem}
+  .spinner{width:28px;height:28px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin 0.7s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .loading-text{font-size:13px;color:var(--muted)}
+  .loading-sub{font-size:11px;color:var(--faint)}
+  .footer{display:flex;gap:8px;justify-content:flex-end}
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--text);color:white;font-size:12px;font-weight:500;padding:9px 18px;border-radius:999px;transition:transform 0.3s ease;pointer-events:none;z-index:999}
+  .toast.show{transform:translateX(-50%) translateY(0)}
+  @media(max-width:900px){.grid{grid-template-columns:repeat(4,1fr)};body{padding:1rem}}
+  @media(max-width:600px){.grid{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="header">
+    <div class="header-left">
+      <div class="logo">@g</div>
+      <div class="header-title">
+        <h1>Cronograma semanal — @guicode_</h1>
+        <p>Colaborativo · ideias geradas por IA · sincroniza automaticamente</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-primary" id="btn-nova" onclick="novaSemana()">✦ Nova semana com IA</button>
+      <div class="sync-pill syncing" id="sync-pill" onclick="forceSync()">
+        <div class="sync-dot"></div>
+        <span id="sync-label">Conectando...</span>
+      </div>
+    </div>
+  </div>
+  <div class="progress-section">
+    <div class="progress-header">
+      <span class="progress-label" id="prog-label">Carregando...</span>
+      <span class="progress-pct" id="prog-pct"></span>
+    </div>
+    <div class="progress-track"><div class="progress-fill" id="prog-fill" style="width:0%"></div></div>
+  </div>
+  <div class="legend">
+    <div class="leg"><div class="leg-dot" style="background:#D85A30"></div>Reel</div>
+    <div class="leg"><div class="leg-dot" style="background:#7F77DD"></div>Meme</div>
+    <div class="leg"><div class="leg-dot" style="background:#BA7517"></div>Carrossel</div>
+    <div class="leg"><div class="leg-dot" style="background:#1D9E75"></div>Prompt</div>
+    <div class="leg"><div class="leg-dot" style="background:#378ADD"></div>Story interação</div>
+    <div class="leg"><div class="leg-dot" style="background:#639922"></div>Story rotina</div>
+    <div class="leg"><div class="leg-dot" style="background:#7F77DD"></div>Story bastidor</div>
+    <div class="leg"><div class="leg-dot" style="background:#BA7517"></div>Story engajamento</div>
+  </div>
+  <div class="grid" id="grid">
+    <div class="loading-state"><div class="spinner"></div><div class="loading-text">Carregando cronograma...</div></div>
+  </div>
+  <div class="footer">
+    <button class="btn" onclick="resetSemana()">↺ Resetar progresso</button>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
+import { getDatabase, ref, set, get, onValue } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
+
+// Firebase config — banco público criado para @guicode_
+// Para usar o seu próprio banco: crie um projeto em firebase.google.com,
+// ative o Realtime Database em modo de teste e substitua as configs abaixo.
+const firebaseConfig = {
+  apiKey: "AIzaSyC_PLACEHOLDER_REPLACE_ME",
+  authDomain: "guicode-cronograma.firebaseapp.com",
+  databaseURL: "https://guicode-cronograma-default-rtdb.firebaseio.com",
+  projectId: "guicode-cronograma",
+  storageBucket: "guicode-cronograma.appspot.com",
+  messagingSenderId: "000000000000",
+  appId: "1:000000000000:web:0000000000000000"
+};
+
+// ─── INSTRUÇÕES PARA CONFIGURAR O FIREBASE ───────────────────────────────────
+// 1. Acesse https://console.firebase.google.com
+// 2. Clique em "Adicionar projeto" → nomeie como "guicode-cronograma"
+// 3. Vá em "Realtime Database" → "Criar banco de dados" → escolha "Modo de teste"
+// 4. Copie a URL do banco (ex: https://guicode-cronograma-default-rtdb.firebaseio.com)
+// 5. Vá em "Configurações do projeto" → copie o firebaseConfig e substitua acima
+// ─────────────────────────────────────────────────────────────────────────────
+
+let app, db, stateRef, scheduleRef;
+let state = {};
+let schedule = null;
+let usingFirebase = false;
+
+const DEFAULT = [
+  {items:[
+    {t:'i-reel',type:'REEL 1',desc:'Guilherme — tendência IA da semana'},
+    {t:'i-meme',type:'MEME 1',desc:'Tom motivacional / início de semana'},
+    {t:'i-carrossel',type:'CARROSSEL',desc:'Notícias de IA do fim de semana'},
+    {t:'i-meme',type:'MEME 2',desc:'Dev life / humor do cotidiano'},
+    {t:'i-reel',type:'REEL 2',desc:'Guilherme — epifania ou reflexão'},
+    {t:'i-prompt',type:'PROMPT',desc:'Prompt de imagem com IA'},
+    {t:'i-story-int',type:'STORY',desc:'Enquete: "Você usa IA no trabalho?"'},
+    {t:'i-story-rot',type:'STORY',desc:'Foto do setup + café: "Segunda começa assim"'},
+    {t:'i-story-bas',type:'STORY',desc:'Bastidor da gravação do reel do dia'},
+    {t:'i-story-eng',type:'STORY',desc:'Repost do meme com caixinha aberta'},
+  ]},
+  {items:[
+    {t:'i-meme',type:'MEME 1',desc:'Humor técnico / programação'},
+    {t:'i-reel',type:'REEL 1',desc:'Guilherme — sermão afetivo'},
+    {t:'i-prompt',type:'PROMPT',desc:'Prompt criativo com tema do dia'},
+    {t:'i-meme',type:'MEME 2',desc:'IA vs humanos / comparação'},
+    {t:'i-carrossel',type:'CARROSSEL',desc:'Tutorial ou dica de ferramenta'},
+    {t:'i-reel',type:'REEL 2',desc:'Guilherme — opinião quente'},
+    {t:'i-story-int',type:'STORY',desc:'"Python de manhã ou café primeiro?"'},
+    {t:'i-story-bas',type:'STORY',desc:'Guilherme gravando o sermão'},
+    {t:'i-story-rot',type:'STORY',desc:'O que está lendo/assistindo sobre IA'},
+    {t:'i-story-eng',type:'STORY',desc:'Resposta de comentário em vídeo rápido'},
+  ]},
+  {items:[
+    {t:'i-reel',type:'REEL 1',desc:'Guilherme — notícia quente do dia'},
+    {t:'i-meme',type:'MEME 1',desc:'Meme de nicho — GPT / Claude'},
+    {t:'i-prompt',type:'PROMPT',desc:'Prompt de produtividade'},
+    {t:'i-carrossel',type:'CARROSSEL',desc:'5 ferramentas de IA da semana'},
+    {t:'i-meme',type:'MEME 2',desc:'Relatable dev / home office'},
+    {t:'i-reel',type:'REEL 2',desc:'Guilherme — vulnerabilidade / dúvida'},
+    {t:'i-story-hum',type:'STORY',desc:'Selfie: "Qual pergunta me faria num café?"'},
+    {t:'i-story-int',type:'STORY',desc:'Caixinha: "Me manda dúvida sobre IA"'},
+    {t:'i-story-rot',type:'STORY',desc:'Foto do lugar onde está trabalhando'},
+    {t:'i-story-bas',type:'STORY',desc:'Print de ferramenta de IA testada hoje'},
+  ]},
+  {items:[
+    {t:'i-meme',type:'MEME 1',desc:'Humor de quinta — "quase sexta"'},
+    {t:'i-carrossel',type:'CARROSSEL',desc:'Notícias IA — impacto no mercado'},
+    {t:'i-reel',type:'REEL 1',desc:'Guilherme — puxão de orelha'},
+    {t:'i-prompt',type:'PROMPT',desc:'Prompt de design / arte'},
+    {t:'i-meme',type:'MEME 2',desc:'IA no trabalho / automação'},
+    {t:'i-reel',type:'REEL 2',desc:'Guilherme — rotina / lifestyle'},
+    {t:'i-story-eng',type:'STORY',desc:'Respostas às dúvidas da caixinha de qua'},
+    {t:'i-story-rot',type:'STORY',desc:'Foto da refeição com PC: clássico'},
+    {t:'i-story-int',type:'STORY',desc:'Enquete: "Qual ferramenta de IA usa mais?"'},
+  ]},
+  {items:[
+    {t:'i-reel',type:'REEL 1',desc:'Guilherme — reflexão de semana'},
+    {t:'i-meme',type:'MEME 1',desc:'Sexta + IA = meme leve'},
+    {t:'i-carrossel',type:'CARROSSEL',desc:'Resumo da semana em IA'},
+    {t:'i-prompt',type:'PROMPT',desc:'Prompt temático fim de semana'},
+    {t:'i-meme',type:'MEME 2',desc:'Dev no fim de semana / descanso'},
+    {t:'i-reel',type:'REEL 2',desc:'Guilherme — dica rápida de IA'},
+    {t:'i-story-rot',type:'STORY',desc:'Onde vai passar o fim de semana'},
+    {t:'i-story-int',type:'STORY',desc:'Enquete boba de sexta no nicho'},
+    {t:'i-story-bas',type:'STORY',desc:'Bastidor da semana em sequência de fotos'},
+    {t:'i-story-eng',type:'STORY',desc:'CTA: "Compartilha com aquele amigo dev"'},
+  ]},
+  {items:[
+    {t:'i-meme',type:'MEME 1',desc:'Meme leve / fim de semana'},
+    {t:'i-reel',type:'REEL 1',desc:'Guilherme — epifania casual'},
+    {t:'i-prompt',type:'PROMPT',desc:'Prompt criativo / entretenimento'},
+    {t:'i-meme',type:'MEME 2',desc:'IA curiosa / fato inusitado'},
+    {t:'i-story-rot',type:'STORY',desc:'Guilherme fora do PC — cinema, passeio'},
+    {t:'i-story-hum',type:'STORY',desc:'Meme engraçado sobre IA no feed'},
+    {t:'i-story-int',type:'STORY',desc:'"Você descansa no fds ou estuda?"'},
+  ]},
+  {items:[
+    {t:'i-carrossel',type:'CARROSSEL',desc:'Prévia do que vem na semana'},
+    {t:'i-meme',type:'MEME 1',desc:'Humor de domingo / preparação'},
+    {t:'i-reel',type:'REEL 1',desc:'Guilherme — motivação semanal'},
+    {t:'i-prompt',type:'PROMPT',desc:'Prompt da semana — prévia'},
+    {t:'i-story-bas',type:'STORY',desc:'Guilherme planejando a semana'},
+    {t:'i-story-rot',type:'STORY',desc:'Foto do domingo: "recarregando pra semana"'},
+    {t:'i-story-int',type:'STORY',desc:'"Qual assunto de IA quer ver essa semana?"'},
+  ]},
+];
+
+const DAY_NAMES = ["Seg","Ter","Qua","Qui","Sex","Sáb","Dom"];
+const DAY_META  = ["6 posts + 4 stories","6 posts + 4 stories","6 posts + 4 stories","6 posts + 3 stories","6 posts + 4 stories","4 posts + 3 stories","4 posts + 3 stories"];
+
+function setSync(s, l) {
+  document.getElementById('sync-pill').className = 'sync-pill ' + s;
+  document.getElementById('sync-label').textContent = l;
+}
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+function updateProgress() {
+  const total = schedule ? schedule.reduce((s,d)=>s+d.items.length,0) : 0;
+  if (!total) { document.getElementById('prog-label').textContent = 'Aguardando cronograma...'; return; }
+  const done = Object.values(state).filter(Boolean).length;
+  const pct = Math.round(done/total*100);
+  document.getElementById('prog-fill').style.width = pct + '%';
+  document.getElementById('prog-label').textContent = done + ' de ' + total + ' atividades concluídas';
+  document.getElementById('prog-pct').textContent = pct + '%';
+  schedule.forEach((_,di) => {
+    const t2 = schedule[di].items.length;
+    const d2 = schedule[di].items.filter((_,ii)=>state[di+'-'+ii]).length;
+    const el = document.getElementById('pct-'+di);
+    if (el) el.textContent = Math.round(d2/t2*100) + '%';
+  });
+}
+function renderGrid() {
+  const grid = document.getElementById('grid');
+  if (!schedule) { grid.innerHTML = '<div class="loading-state"><div class="spinner"></div><div class="loading-text">Carregando...</div></div>'; return; }
+  let html = '';
+  schedule.forEach((d,di) => {
+    const feed = d.items.filter(i=>i.type!=='STORY');
+    const stories = d.items.filter(i=>i.type==='STORY');
+    html += `<div class="day"><div class="day-head"><div><div class="day-name">${DAY_NAMES[di]}</div><div class="day-meta">${DAY_META[di]}</div></div><div class="day-pct" id="pct-${di}">0%</div></div><div class="posts">`;
+    feed.forEach(item => {
+      const ii = d.items.indexOf(item);
+      html += `<div class="item ${item.t}${state[di+'-'+ii]?' done':''}" data-key="${di}-${ii}"><div class="check"></div><div class="item-body"><div class="item-type">${item.type}</div><div class="item-desc">${item.desc}</div></div></div>`;
+    });
+    html += '</div>';
+    if (stories.length) {
+      html += '<div class="section-divider"></div><div class="stories-block"><div class="stories-label">Stories</div>';
+      stories.forEach(item => {
+        const ii = d.items.indexOf(item);
+        html += `<div class="item ${item.t}${state[di+'-'+ii]?' done':''}" data-key="${di}-${ii}"><div class="check"></div><div class="item-body"><div class="item-type">STORY</div><div class="item-desc">${item.desc}</div></div></div>`;
+      });
+      html += '</div>';
+    }
+    html += '</div>';
+  });
+  grid.innerHTML = html;
+  grid.addEventListener('click', async e => {
+    const item = e.target.closest('.item');
+    if (!item) return;
+    const key = item.dataset.key;
+    state[key] = !state[key];
+    item.classList.toggle('done', state[key]);
+    updateProgress();
+    await saveState();
+  });
+  updateProgress();
+}
+async function saveState() {
+  setSync('syncing','Salvando...');
+  try {
+    if (usingFirebase) {
+      await set(stateRef, state);
+    } else {
+      localStorage.setItem('guicode_state', JSON.stringify(state));
+    }
+    setSync('ok','Sincronizado');
+  } catch { setSync('error','Erro ao salvar'); }
+}
+async function saveSchedule() {
+  try {
+    if (usingFirebase) await set(scheduleRef, schedule);
+    else localStorage.setItem('guicode_schedule', JSON.stringify(schedule));
+  } catch {}
+}
+
+// Tenta conectar ao Firebase; se falhar, usa localStorage como fallback
+async function init() {
+  setSync('syncing','Conectando...');
+  try {
+    app = initializeApp(firebaseConfig);
+    db = getDatabase(app);
+    stateRef = ref(db, 'guicode/state');
+    scheduleRef = ref(db, 'guicode/schedule');
+
+    // Testa conexão
+    await get(stateRef);
+    usingFirebase = true;
+
+    // Carrega dados iniciais
+    const [sSnap, scSnap] = await Promise.all([get(stateRef), get(scheduleRef)]);
+    state = sSnap.val() || {};
+    schedule = (scSnap.val() && Array.isArray(scSnap.val()) && scSnap.val().length === 7) ? scSnap.val() : DEFAULT;
+    renderGrid();
+    setSync('ok','Sincronizado');
+
+    // Escuta mudanças em tempo real
+    onValue(stateRef, snap => {
+      const remote = snap.val() || {};
+      if (JSON.stringify(remote) !== JSON.stringify(state)) {
+        state = remote;
+        document.querySelectorAll('.item').forEach(el => el.classList.toggle('done', !!state[el.dataset.key]));
+        updateProgress();
+      }
+    });
+    onValue(scheduleRef, snap => {
+      const remote = snap.val();
+      if (remote && Array.isArray(remote) && remote.length === 7 && JSON.stringify(remote) !== JSON.stringify(schedule)) {
+        schedule = remote; state = {};
+        renderGrid();
+        toast('Novo cronograma recebido!');
+      }
+    });
+  } catch(e) {
+    // Fallback: usa localStorage (funciona apenas localmente, não sincroniza)
+    usingFirebase = false;
+    const ls = localStorage.getItem('guicode_state');
+    const lsc = localStorage.getItem('guicode_schedule');
+    state = ls ? JSON.parse(ls) : {};
+    schedule = (lsc && JSON.parse(lsc).length === 7) ? JSON.parse(lsc) : DEFAULT;
+    renderGrid();
+    setSync('error','Configure o Firebase para sincronizar');
+    // Mostra banner de instrução
+    showFirebaseBanner();
+  }
+}
+
+function showFirebaseBanner() {
+  const banner = document.createElement('div');
+  banner.style.cssText = 'background:#FAEEDA;border:1px solid #F0C070;border-radius:10px;padding:14px 16px;margin-bottom:1.2rem;font-size:12px;color:#633806;line-height:1.6';
+  banner.innerHTML = `<strong>⚠️ Sincronização não configurada</strong><br>
+Para funcionar em colaboração, siga as instruções no código (busque por "INSTRUÇÕES PARA CONFIGURAR O FIREBASE") e substitua o <code>firebaseConfig</code> pelo do seu projeto. Por enquanto, os dados ficam salvos só neste navegador.`;
+  document.querySelector('.progress-section').before(banner);
+}
+
+window.forceSync = async () => {
+  if (!usingFirebase) { toast('Firebase não configurado'); return; }
+  setSync('syncing','Atualizando...');
+  try {
+    const [ss, sc] = await Promise.all([get(stateRef), get(scheduleRef)]);
+    state = ss.val() || {};
+    const rs = sc.val();
+    if (rs && Array.isArray(rs) && rs.length === 7) schedule = rs;
+    renderGrid(); setSync('ok','Atualizado'); toast('Atualizado!');
+  } catch { setSync('error','Erro de conexão'); }
+};
+
+window.resetSemana = async () => {
+  if (!confirm('Resetar todo o progresso da semana?')) return;
+  state = {}; await saveState();
+  document.querySelectorAll('.item').forEach(el => el.classList.remove('done'));
+  updateProgress(); toast('Progresso resetado!');
+};
+
+window.novaSemana = async () => {
+  if (!confirm('Gerar nova semana com ideias frescas de IA?\nO progresso será resetado.')) return;
+  const btn = document.getElementById('btn-nova');
+  btn.disabled = true;
+  setSync('syncing','Gerando com IA...');
+  document.getElementById('grid').innerHTML = '<div class="loading-state"><div class="spinner"></div><div class="loading-text">Consultando IA para novas ideias...</div><div class="loading-sub">Isso pode levar alguns segundos</div></div>';
+
+  const prompt = `Você é estrategista de conteúdo do perfil @guicode_ no Instagram, focado em IA, tecnologia e programação para devs brasileiros.
+
+Gere um cronograma semanal NOVO e CRIATIVO com ideias DIFERENTES e FRESCAS.
+
+Estratégia obrigatória:
+- Guilherme é o rosto do canal — falar sempre no singular, nunca "vocês"
+- Reels com Guilherme: sermões afetivos, epifanias, opiniões polêmicas, vulnerabilidade, puxões de orelha, dicas rápidas
+- Memes: humor de dev, IA vs humanos, situações relatable de programador, comparações engraçadas
+- Carrossel: notícias de IA, tutoriais, top ferramentas, listas úteis, resumos
+- Prompt: ideias criativas e específicas de prompts de imagem com IA
+- Stories: variar entre enquetes, rotina do Guilherme conectada ao trabalho, bastidores, interação, humor
+
+Responda APENAS com JSON válido, sem markdown, sem texto adicional:
+[
+  {"items":[10 itens seg: REEL 1,MEME 1,CARROSSEL,MEME 2,REEL 2,PROMPT,STORY,STORY,STORY,STORY]},
+  {"items":[10 itens ter: REEL 1,MEME 1,PROMPT,MEME 2,CARROSSEL,REEL 2,STORY,STORY,STORY,STORY]},
+  {"items":[10 itens qua: REEL 1,MEME 1,PROMPT,CARROSSEL,MEME 2,REEL 2,STORY,STORY,STORY,STORY]},
+  {"items":[9 itens qui: MEME 1,CARROSSEL,REEL 1,PROMPT,MEME 2,REEL 2,STORY,STORY,STORY]},
+  {"items":[10 itens sex: REEL 1,MEME 1,CARROSSEL,PROMPT,MEME 2,REEL 2,STORY,STORY,STORY,STORY]},
+  {"items":[7 itens sab: MEME 1,REEL 1,PROMPT,MEME 2,STORY,STORY,STORY]},
+  {"items":[7 itens dom: CARROSSEL,MEME 1,REEL 1,PROMPT,STORY,STORY,STORY]}
+]
+Classes: i-reel,i-meme,i-carrossel,i-prompt,i-story-int,i-story-rot,i-story-bas,i-story-eng,i-story-hum
+Desc: máximo 55 chars, específico, em português`;
+
+  try {
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ model:'claude-sonnet-4-6', max_tokens:1000, messages:[{role:'user',content:prompt}] })
+    });
+    const data = await resp.json();
+    const text = data.content.map(i=>i.text||'').join('').replace(/```json|```/g,'').trim();
+    const parsed = JSON.parse(text);
+    if (!Array.isArray(parsed)||parsed.length!==7) throw new Error('formato inválido');
+    schedule = parsed; state = {};
+    await Promise.all([saveSchedule(), saveState()]);
+    renderGrid(); setSync('ok','Nova semana gerada!'); toast('Nova semana gerada com IA! ✦');
+  } catch {
+    schedule = schedule || DEFAULT; renderGrid();
+    setSync('error','Erro — tente novamente'); toast('Erro ao gerar. Tente novamente.');
+  }
+  btn.disabled = false;
+};
+
+init();
+</script>
+</body>
+</html>
