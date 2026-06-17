@@ -320,8 +320,32 @@ async function saveSchedule() {
   } catch {}
 }
 
-// Tenta conectar ao Firebase; se falhar, usa localStorage como fallback
+// Valida se um cronograma vindo de fora tem o formato esperado (7 dias com itens)
+function isValidSchedule(s) {
+  return Array.isArray(s) && s.length === 7 && s.every(d => d && Array.isArray(d.items) && d.items.length);
+}
+
+// Mostra o cronograma IMEDIATAMENTE (padrão ou localStorage); Firebase é um upgrade opcional
 async function init() {
+  // 1. Carrega estado/cronograma local e renderiza já — funciona mesmo sem Firebase
+  try {
+    const ls = localStorage.getItem('guicode_state');
+    const lsc = localStorage.getItem('guicode_schedule');
+    state = ls ? JSON.parse(ls) : {};
+    const parsed = lsc ? JSON.parse(lsc) : null;
+    schedule = isValidSchedule(parsed) ? parsed : DEFAULT;
+  } catch { state = {}; schedule = DEFAULT; }
+  renderGrid();
+
+  // 2. Se o Firebase não foi configurado (ainda com placeholder), para por aqui
+  if (!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('PLACEHOLDER')) {
+    usingFirebase = false;
+    setSync('error','Configure o Firebase para sincronizar');
+    showFirebaseBanner();
+    return;
+  }
+
+  // 3. Tenta conectar ao Firebase (com timeout pra nunca travar a tela)
   setSync('syncing','Conectando...');
   try {
     app = initializeApp(firebaseConfig);
@@ -329,14 +353,18 @@ async function init() {
     stateRef = ref(db, 'guicode/state');
     scheduleRef = ref(db, 'guicode/schedule');
 
-    // Testa conexão
-    await get(stateRef);
+    // Testa conexão com limite de 8s
+    await Promise.race([
+      get(stateRef),
+      new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 8000))
+    ]);
     usingFirebase = true;
 
-    // Carrega dados iniciais
+    // Carrega dados iniciais do banco
     const [sSnap, scSnap] = await Promise.all([get(stateRef), get(scheduleRef)]);
     state = sSnap.val() || {};
-    schedule = (scSnap.val() && Array.isArray(scSnap.val()) && scSnap.val().length === 7) ? scSnap.val() : DEFAULT;
+    const rsc = scSnap.val();
+    schedule = isValidSchedule(rsc) ? rsc : schedule;
     renderGrid();
     setSync('ok','Sincronizado');
 
@@ -351,22 +379,16 @@ async function init() {
     });
     onValue(scheduleRef, snap => {
       const remote = snap.val();
-      if (remote && Array.isArray(remote) && remote.length === 7 && JSON.stringify(remote) !== JSON.stringify(schedule)) {
+      if (isValidSchedule(remote) && JSON.stringify(remote) !== JSON.stringify(schedule)) {
         schedule = remote; state = {};
         renderGrid();
         toast('Novo cronograma recebido!');
       }
     });
   } catch(e) {
-    // Fallback: usa localStorage (funciona apenas localmente, não sincroniza)
+    // Firebase indisponível: segue em modo local (cronograma já está na tela)
     usingFirebase = false;
-    const ls = localStorage.getItem('guicode_state');
-    const lsc = localStorage.getItem('guicode_schedule');
-    state = ls ? JSON.parse(ls) : {};
-    schedule = (lsc && JSON.parse(lsc).length === 7) ? JSON.parse(lsc) : DEFAULT;
-    renderGrid();
     setSync('error','Configure o Firebase para sincronizar');
-    // Mostra banner de instrução
     showFirebaseBanner();
   }
 }
